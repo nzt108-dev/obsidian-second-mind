@@ -518,6 +518,7 @@ def backup(ctx, restore, dry_run, remote):
             console.print("[cyan]Run:[/] obsidian-bridge index")
         except (RuntimeError, FileNotFoundError, ValueError) as exc:
             console.print(f"[red]❌ Restore failed: {exc}[/]")
+            ctx.exit(1)
         return
 
     # --- DRY-RUN mode ---
@@ -529,7 +530,7 @@ def backup(ctx, restore, dry_run, remote):
             mgr.check_rclone()
         except RuntimeError as exc:
             console.print(f"[red]❌ {exc}[/]")
-            return
+            ctx.exit(1)
         with tempfile.TemporaryDirectory(prefix="obsidian-dryrun-") as tmp:
             try:
                 archive = mgr.create_archive(_Path(tmp))
@@ -546,6 +547,7 @@ def backup(ctx, restore, dry_run, remote):
                     console.print(f"  ... and {len(members) - 30} more")
             except FileNotFoundError as exc:
                 console.print(f"[red]❌ {exc}[/]")
+                ctx.exit(1)
         return
 
     # --- NORMAL backup mode ---
@@ -572,6 +574,9 @@ def backup(ctx, restore, dry_run, remote):
             title="Backup",
             border_style="red",
         ))
+        # Код выхода обязан отражать провал: иначе сторож (healthchecks) видит «up» при каждом сбое
+        # (38 ночей подряд с пустым rclone remote, S02 / грабли «бэкап с кодом 0 при провале»).
+        ctx.exit(1)
 
 
 @cli.command("emergency-save")
